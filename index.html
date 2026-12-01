@@ -90,11 +90,21 @@
   </main>
 
   <main class="blocks-view hidden" id="blocks-view">
-    <div class="blocks-intro"><span class="eyebrow">LOGIC EDITOR</span><h1>Make your page interactive.</h1><p>Connect simple events and actions. Your exported website will include the interactions you define here.</p></div>
-    <div class="blocks-board">
-      <div class="block-category"><b>EVENTS</b><div class="block-chip event-chip">When a button is clicked</div><div class="block-chip event-chip">When page loads</div></div>
-      <div class="block-category"><b>ACTIONS</b><div class="block-chip action-chip">Show an alert</div><div class="block-chip action-chip">Open a website</div><div class="block-chip action-chip">Change text</div></div>
-      <div class="blocks-workspace"><div class="blocks-placeholder">Logic blocks are coming soon.<br><small>You can already build and export static pages in Designer.</small></div></div>
+    <div class="blocks-intro"><span class="eyebrow">LOGIC EDITOR</span><h1>Make your page interactive.</h1><p>Choose an event, an action and its target. Cli-Mate will generate the JavaScript when you export.</p></div>
+    <div class="logic-builder">
+      <section class="logic-form">
+        <div class="logic-step"><span class="step-number">1</span><div><b>When this happens</b><small>Choose an event</small></div></div>
+        <label class="logic-label">Event<select id="logic-event"><option value="click">When a component is clicked</option><option value="change">When an input changes</option><option value="load">When the page loads</option></select></label>
+        <label class="logic-label" id="event-target-wrap">Component<select id="logic-event-target"></select></label>
+        <div class="logic-connector"></div>
+        <div class="logic-step"><span class="step-number action-step">2</span><div><b>Do this</b><small>Choose an action</small></div></div>
+        <label class="logic-label">Action<select id="logic-action"><option value="alert">Show an alert</option><option value="text">Change text</option><option value="show">Show component</option><option value="hide">Hide component</option><option value="background">Change background color</option><option value="open">Open a website</option><option value="variable">Set a variable</option></select></label>
+        <label class="logic-label" id="action-target-wrap">Target component<select id="logic-action-target"></select></label>
+        <label class="logic-label" id="action-value-wrap">Value<input id="logic-value" type="text" value="Hello!"></label>
+        <div class="logic-conditional"><label><input type="checkbox" id="logic-condition-enabled"> Only run if a condition is true</label><div id="logic-condition-fields" class="hidden"><select id="logic-condition-target"></select><select id="logic-condition-op"><option value="equals">equals</option><option value="not-equals">does not equal</option><option value="contains">contains</option></select><input id="logic-condition-value" placeholder="Expected value"></div></div>
+        <button class="logic-add-button" id="add-logic-rule">＋ Add to my program</button>
+      </section>
+      <section class="logic-program"><div class="program-heading"><div><span class="eyebrow">YOUR PROGRAM</span><h2>Connected blocks</h2></div><span id="logic-count" class="logic-count">0 blocks</span></div><div id="logic-rules" class="logic-rules"><div class="program-empty">Your program is empty.<br><small>Add your first event and action on the left.</small></div></div></section>
     </div>
   </main>
 
