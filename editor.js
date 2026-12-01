@@ -43,7 +43,7 @@
       default:return '';
     }
   }
-  function renderItem(item){return '<div class="canvas-node'+(selected===item.id?' selected':'')+'" data-id="'+item.id+'" style="text-align:'+item.align+';color:'+item.color+';font-size:'+item.fontSize+'px;'+(item.background?'background:'+item.background+';':'')+'">'+control(item)+'</div>'}
+  function renderItem(item){return '<div class="canvas-node'+(selected===item.id?' selected':'')+'" data-cm-id="'+item.id+'" data-id="'+item.id+'" style="text-align:'+item.align+';color:'+item.color+';font-size:'+item.fontSize+'px;'+(item.background?'background:'+item.background+';':'')+'">'+control(item)+'</div>'}
   function render(){
     canvas.innerHTML='';
     const roots=descendants(null);
@@ -85,9 +85,45 @@
   $('#component-search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.component-item').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'flex':'none')});
   $('#rename-project').onclick=()=>{const name=prompt('Project name:',projectName);if(name&&name.trim()){projectName=name.trim();$('#project-title').textContent=projectName}};
   document.querySelectorAll('.device-button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.device-button').forEach(x=>x.classList.remove('active'));b.classList.add('active');canvas.classList.remove('device-tablet','device-mobile');if(b.dataset.device!=='desktop')canvas.classList.add('device-'+b.dataset.device)});
-  function buildHtml(){const nodes=descendants(null).map(renderItem).join('\n');return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:1000px;margin:40px auto;padding:0 22px;line-height:1.5}img{max-width:100%;height:auto}button{background:#635bdb;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}input,textarea,select{padding:9px;border:1px solid #ccc;border-radius:6px;max-width:100%;font:inherit}input[type=checkbox],input[type=radio],input[type=range]{width:auto;accent-color:#635bdb}.field-label{display:block;margin:0 0 6px;font-size:.9em}.choice-label{display:flex;align-items:center;gap:7px;margin:7px 0}.choice-group{border:1px solid #ddd;border-radius:7px;padding:12px}.columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}.column-box,.form-placeholder,.container-inner{border:1px dashed #ddd;padding:15px;border-radius:7px}.form-title{font-weight:bold;margin-bottom:12px}.drop-hint{color:#999;font-size:12px}.spacer-node{height:40px}.canvas-node{padding:9px;margin-bottom:8px;border:1px solid transparent;border-radius:4px}.canvas-node h1,.canvas-node p{margin:0}.canvas-node input:not([type=checkbox]):not([type=radio]):not([type=range]),.canvas-node textarea,.canvas-node select{display:block;width:100%;max-width:360px}.canvas-node .canvas-node{margin:6px 0}.canvas-node.selected{border-color:transparent}.canvas-node .columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}a{color:#5d56cf}@media(max-width:600px){body{margin:18px auto}.columns-inner{grid-template-columns:1fr}}</style></head><body>'+nodes+'</body></html>'}
+  function buildHtml(){const nodes=descendants(null).map(renderItem).join('\n');return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:1000px;margin:40px auto;padding:0 22px;line-height:1.5}img{max-width:100%;height:auto}button{background:#635bdb;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}input,textarea,select{padding:9px;border:1px solid #ccc;border-radius:6px;max-width:100%;font:inherit}input[type=checkbox],input[type=radio],input[type=range]{width:auto;accent-color:#635bdb}.field-label{display:block;margin:0 0 6px;font-size:.9em}.choice-label{display:flex;align-items:center;gap:7px;margin:7px 0}.choice-group{border:1px solid #ddd;border-radius:7px;padding:12px}.columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}.column-box,.form-placeholder,.container-inner{border:1px dashed #ddd;padding:15px;border-radius:7px}.form-title{font-weight:bold;margin-bottom:12px}.drop-hint{color:#999;font-size:12px}.spacer-node{height:40px}.canvas-node{padding:9px;margin-bottom:8px;border:1px solid transparent;border-radius:4px}.canvas-node h1,.canvas-node p{margin:0}.canvas-node input:not([type=checkbox]):not([type=radio]):not([type=range]),.canvas-node textarea,.canvas-node select{display:block;width:100%;max-width:360px}.canvas-node .canvas-node{margin:6px 0}.canvas-node.selected{border-color:transparent}.canvas-node .columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}a{color:#5d56cf}@media(max-width:600px){body{margin:18px auto}.columns-inner{grid-template-columns:1fr}}</style></head><body>'+nodes+'</body>'+buildLogicScript()+'</html>'}
   $('#preview-button').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write(buildHtml());w.document.close()}else notify('Allow pop-ups to preview your page')};
   $('#export-button').onclick=async()=>{if(!window.JSZip){notify('ZIP library could not load. Check your internet connection.');return}try{const zip=new JSZip();zip.file('index.html',buildHtml());zip.file('README.txt','Website exported with Cli-Mate.\n\nOpen index.html in a browser or upload the files to any static web host.\n');const blob=await zip.generateAsync({type:'blob'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(projectName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cli-mate-site')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Your website ZIP is ready!')}catch(e){notify('Could not create ZIP: '+e.message)}};
   document.querySelectorAll('.mode-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#designer-view').classList.toggle('hidden',b.dataset.mode!=='designer');$('#blocks-view').classList.toggle('hidden',b.dataset.mode!=='blocks')});
-  $('#add-first-component').onclick=()=>add('heading');render();
+
+  // Visual logic program
+  let logicRules=[],nextRuleId=1;
+  const eventSelect=$('#logic-event'),actionSelect=$('#logic-action');
+  function componentOptions(){return items.map(x=>'<option value="'+x.id+'">'+definitions[x.type].label+' #'+x.id+' — '+esc(x.text)+'</option>').join('')}
+  function fillLogicTargets(){
+    const options=componentOptions();
+    ['#logic-event-target','#logic-action-target','#logic-condition-target'].forEach(sel=>{const el=$(sel),old=el.value;el.innerHTML=options||'<option value="">Add components in Designer first</option>';if([...el.options].some(o=>o.value===old))el.value=old});
+    $('#event-target-wrap').classList.toggle('hidden',eventSelect.value==='load');
+    $('#action-target-wrap').classList.toggle('hidden',['alert','open','variable'].includes(actionSelect.value));
+    $('#action-value-wrap').classList.toggle('hidden',actionSelect.value==='hide'||actionSelect.value==='show');
+  }
+  function ruleDescription(rule){
+    const ev=rule.event==='load'?'When the page loads':(rule.event==='click'?'When component #'+rule.eventTarget+' is clicked':'When component #'+rule.eventTarget+' changes');
+    const acts={alert:'Show alert: '+rule.value,text:'Set component #'+rule.target+' text to “'+rule.value+'”',show:'Show component #'+rule.target,hide:'Hide component #'+rule.target,background:'Set component #'+rule.target+' background to '+rule.value,open:'Open '+rule.value,variable:'Set variable '+rule.value};
+    return {ev,act:acts[rule.action]||rule.action};
+  }
+  function renderRules(){
+    const host=$('#logic-rules');$('#logic-count').textContent=logicRules.length+' rule'+(logicRules.length===1?'':'s');
+    if(!logicRules.length){host.innerHTML='<div class="program-empty">Your program is empty.<br><small>Add your first event and action on the left.</small></div>';return}
+    host.innerHTML=logicRules.map(rule=>{const d=ruleDescription(rule);return '<article class="logic-rule"><div class="logic-block-event"><span>⚡ EVENT</span><b>'+esc(d.ev)+'</b></div><div class="logic-block-action"><span>▶ ACTION</span><b>'+esc(d.act)+'</b></div>'+(rule.condition?'<div class="logic-block-condition"><span>IF</span> Component #'+rule.condition.target+' '+esc(rule.condition.op)+' “'+esc(rule.condition.value)+'”</div>':'')+'<button class="logic-delete" data-rule="'+rule.id+'" title="Delete rule">×</button></article>'}).join('');
+    host.querySelectorAll('[data-rule]').forEach(btn=>btn.onclick=()=>{logicRules=logicRules.filter(x=>x.id!==Number(btn.dataset.rule));renderRules()});
+  }
+  eventSelect.addEventListener('change',fillLogicTargets);actionSelect.addEventListener('change',fillLogicTargets);
+  $('#logic-condition-enabled').addEventListener('change',e=>$('#logic-condition-fields').classList.toggle('hidden',!e.target.checked));
+  $('#add-logic-rule').onclick=()=>{
+    if(eventSelect.value!=='load'&&!$('#logic-event-target').value){notify('Add a component in Designer first');return}
+    if(!['alert','open','variable'].includes(actionSelect.value)&&!$('#logic-action-target').value){notify('Choose an action target');return}
+    const rule={id:nextRuleId++,event:eventSelect.value,eventTarget:$('#logic-event-target').value,target:$('#logic-action-target').value,action:actionSelect.value,value:$('#logic-value').value};
+    if($('#logic-condition-enabled').checked)rule.condition={target:$('#logic-condition-target').value,op:$('#logic-condition-op').value,value:$('#logic-condition-value').value};
+    logicRules.push(rule);renderRules();notify('Block rule added');
+  };
+  function buildLogicScript(){
+    const safe=JSON.stringify(logicRules);
+    return '<script>(function(){const rules='+safe+';const vars={};function valueOf(id){const el=document.querySelector(\'[data-cm-id="\'+id+\'"]\');if(!el)return "";const input=el.querySelector("input,textarea,select")||el;return input.value!==undefined?input.value:el.textContent.trim()}function run(r){if(r.condition){const actual=valueOf(r.condition.target),expected=r.condition.value,ok=r.condition.op==="equals"?actual===expected:r.condition.op==="not-equals"?actual!==expected:actual.includes(expected);if(!ok)return}const el=document.querySelector(\'[data-cm-id="\'+r.target+\'"]\');switch(r.action){case"alert":alert(r.value);break;case"text":if(el)el.textContent=r.value;break;case"show":if(el)el.style.display="";break;case"hide":if(el)el.style.display="none";break;case"background":if(el)el.style.backgroundColor=r.value;break;case"open":window.open(r.value,"_blank","noopener");break;case"variable":vars[r.value]=r.value;break}}rules.forEach(r=>{if(r.event==="load"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>run(r),{once:true});else run(r);return}const el=document.querySelector(\'[data-cm-id="\'+r.eventTarget+\'"]\');if(el)el.addEventListener(r.event==="click"?"click":"change",()=>run(r))})})();<\\/script>';
+  }
+  $('#add-first-component').onclick=()=>add('heading');fillLogicTargets();renderRules();render();
 })();
