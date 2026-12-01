@@ -94,6 +94,14 @@
   let logicRules=[],nextRuleId=1;
   let pages=[{id:1,name:'Home',file:'index.html',items:[],logicRules:[],nextId:1}],currentPageId=1,nextPageId=2;
   const eventSelect=$('#logic-event'),actionSelect=$('#logic-action');
+  function savePageState(){const p=pages.find(x=>x.id===currentPageId);if(p){p.items=JSON.parse(JSON.stringify(items));p.logicRules=JSON.parse(JSON.stringify(logicRules));p.nextId=nextId}}
+  function renderPageManager(){const e=$('#page-select');e.innerHTML=pages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');e.value=String(currentPageId);$('#delete-page').disabled=pages.length===1}
+  function switchPage(id){if(id===currentPageId)return;savePageState();const p=pages.find(x=>x.id===id);if(!p)return;currentPageId=id;items=JSON.parse(JSON.stringify(p.items||[]));logicRules=JSON.parse(JSON.stringify(p.logicRules||[]));nextId=p.nextId||1;selected=null;renderPageManager();fillLogicTargets();renderRules();render()}
+  function createPage(){savePageState();const id=nextPageId++;pages.push({id,name:'Page '+id,file:'page-'+id+'.html',items:[],logicRules:[],nextId:1});currentPageId=id;items=[];logicRules=[];nextId=1;selected=null;renderPageManager();fillLogicTargets();renderRules();render();notify('New page created')}
+  function renamePage(){const p=pages.find(x=>x.id===currentPageId),n=prompt('Page name:',p.name);if(!n||!n.trim())return;p.name=n.trim();p.file=p.id===1?'index.html':n.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.html';renderPageManager()}
+  function deletePage(){if(pages.length<2){notify('Keep at least one page');return}if(!confirm('Delete this page?'))return;pages=pages.filter(p=>p.id!==currentPageId);const p=pages[0];currentPageId=p.id;items=JSON.parse(JSON.stringify(p.items||[]));logicRules=JSON.parse(JSON.stringify(p.logicRules||[]));nextId=p.nextId||1;selected=null;renderPageManager();fillLogicTargets();renderRules();render()}
+  $('#page-select').addEventListener('change',e=>switchPage(Number(e.target.value)));$('#add-page').addEventListener('click',createPage);$('#rename-page').addEventListener('click',renamePage);$('#delete-page').addEventListener('click',deletePage);
+
   function componentOptions(){return items.map(x=>'<option value="'+x.id+'">'+definitions[x.type].label+' #'+x.id+' — '+esc(x.text)+'</option>').join('')}
   function fillLogicTargets(){
     const options=componentOptions();
