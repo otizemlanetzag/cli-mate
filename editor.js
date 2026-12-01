@@ -135,7 +135,36 @@
   };
   function buildLogicScript(){
     const safe=JSON.stringify(logicRules);
-    return '<script>(function(){const rules='+safe+';const vars={};function valueOf(id){const el=document.querySelector(\'[data-cm-id="\'+id+\'"]\');if(!el)return "";const input=el.querySelector("input,textarea,select")||el;return input.value!==undefined?input.value:el.textContent.trim()}function run(r){if(r.condition){const actual=valueOf(r.condition.target),expected=r.condition.value,ok=r.condition.op==="equals"?actual===expected:r.condition.op==="not-equals"?actual!==expected:actual.includes(expected);if(!ok)return}const el=document.querySelector(\'[data-cm-id="\'+r.target+\'"]\');switch(r.action){case"alert":alert(r.value);break;case"text":if(el)el.textContent=r.value;break;case"show":if(el)el.style.display="";break;case"hide":if(el)el.style.display="none";break;case"background":if(el)el.style.backgroundColor=r.value;break;case"open":window.open(r.value,"_blank","noopener");break;case"variable":vars[r.value]=r.value;break}}rules.forEach(r=>{if(r.event==="load"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>run(r),{once:true});else run(r);return}const el=document.querySelector(\'[data-cm-id="\'+r.eventTarget+\'"]\');if(el)el.addEventListener(r.event==="click"?"click":"change",()=>run(r))})})();<\/script>';
+    return `<script>(function(){
+      const rules=${safe},vars=Object.create(null);
+      function arithmetic(source){
+        const tokens=source.match(/\\d+(?:\\.\\d+)?|[()+\\-*/%]/g)||[];
+        if(tokens.join('')!==source.replace(/\\s+/g,''))throw new Error('Invalid arithmetic expression');
+        let i=0;
+        function factor(){const t=tokens[i++];if(t==='+')return factor();if(t==='-')return -factor();if(t==='('){const v=expr();if(tokens[i++]!==')')throw new Error('Missing )');return v}if(t===undefined||!/^\\d+(?:\\.\\d+)?$/.test(t))throw new Error('Expected a number');return Number(t)}
+        function term(){let v=factor();while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],n=factor();if((op==='/'||op==='%')&&n===0)throw new Error('Division by zero');v=op==='*'?v*n:op==='/'?v/n:v%n}return v}
+        function expr(){let v=term();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=term();v=op==='+'?v+n:v-n}return v}
+        const result=expr();if(i!==tokens.length||!Number.isFinite(result))throw new Error('Invalid arithmetic expression');return result
+      }
+      function resolve(raw){
+        const s=String(raw??'').trim();
+        if(s.startsWith('$')){const name=s.slice(1);if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);return vars[name]}
+        if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))){const body=s.slice(1,-1);return body.replace(/\\\\([\\\\'"nrt])/g,(_,c)=>({'n':'\\n','r':'\\r','t':'\\t'}[c]||c))}
+        if(/^#-?\\d+(?:\\.\\d+)?$/.test(s))return Number(s.slice(1));
+        if(s.startsWith('(')&&s.endsWith(')'))return arithmetic(s.slice(1,-1));
+        return raw
+      }
+      function valueOf(id){const el=document.querySelector('[data-cm-id="'+id+'"]');if(!el)return '';const input=el.querySelector('input,textarea,select')||el;return input.value!==undefined?input.value:el.textContent.trim()}
+      function run(r){
+        try{
+          if(r.condition){const actual=valueOf(r.condition.target),expected=resolve(r.condition.value),ok=r.condition.op==='equals'?actual==expected:r.condition.op==='not-equals'?actual!=expected:String(actual).includes(String(expected));if(!ok)return}
+          if(r.action==='variable'){const m=String(r.value).match(/^\\$?([A-Za-z_\\u0590-\\u05FF][\\w\\u0590-\\u05FF]*)\\s*=\\s*(.+)$/);if(!m)throw new Error('Use $name=expression to assign a variable');vars[m[1]]=resolve(m[2]);return}
+          const value=resolve(r.value),el=document.querySelector('[data-cm-id="'+r.target+'"]');
+          switch(r.action){case'alert':alert(value);break;case'text':if(el)el.textContent=value;break;case'show':if(el)el.style.display='';break;case'hide':if(el)el.style.display='none';break;case'background':if(el)el.style.backgroundColor=value;break;case'open':window.open(String(value),'_blank','noopener');break}
+        }catch(error){console.error('Cli-Mate logic error:',error);alert('Cli-Mate: '+error.message)}
+      }
+      rules.forEach(r=>{if(r.event==='load'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>run(r),{once:true});else run(r);return}const el=document.querySelector('[data-cm-id="'+r.eventTarget+'"]');if(el)el.addEventListener(r.event==='click'?'click':'change',()=>run(r))});
+    })();<\\/script>`;
   }
   $('#add-first-component').onclick=()=>add('heading');renderPageManager();fillLogicTargets();renderRules();render();
 })();
