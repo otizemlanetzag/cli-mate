@@ -3,22 +3,30 @@
   const canvas=$('#site-canvas'),inspector=$('#inspector-content'),tree=$('#component-tree');
   let items=[],selected=null,nextId=1,projectName='Untitled project',toastTimer;
   const definitions={
-    container:{label:'Container',icon:'▤',text:'Container'},columns:{label:'Columns',icon:'▥',text:'Two columns'},spacer:{label:'Spacer',icon:'↕',text:'Spacer'},
-    heading:{label:'Heading',icon:'T',text:'Welcome to my website'},text:{label:'Text',icon:'¶',text:'This is a paragraph. Click to edit this text and make it your own.'},
+    container:{label:'Container',icon:'▤',text:'Container'},columns:{label:'Columns',icon:'▥',text:'Columns'},spacer:{label:'Spacer',icon:'↕',text:'Spacer'},
+    heading:{label:'Heading',icon:'T',text:'Welcome to my website'},text:{label:'Text',icon:'¶',text:'Write your text here'},
     button:{label:'Button',icon:'▱',text:'Click me'},link:{label:'Link',icon:'↗',text:'Learn more'},image:{label:'Image',icon:'▧',text:'Your image'},divider:{label:'Divider',icon:'―',text:'Divider'},
-    input:{label:'Text input',icon:'▭',text:'Enter text...'},textarea:{label:'Text area',icon:'▤',text:'Enter a message...'},
-    dropdown:{label:'Dropdown list',icon:'⌄',text:'Choose an option'},checkbox:{label:'Checkbox',icon:'☑',text:'I agree'},radio:{label:'Radio buttons',icon:'◉',text:'Choose one'},number:{label:'Number input',icon:'#',text:'Enter a number'},
-    email:{label:'Email input',icon:'✉',text:'name@example.com'},date:{label:'Date picker',icon:'▦',text:'Choose a date'},range:{label:'Slider',icon:'◉',text:'50'},form:{label:'Form',icon:'▱',text:'Contact form'},submit:{label:'Submit button',icon:'➤',text:'Submit'}
+    input:{label:'Text input',icon:'▭',text:'Enter text...'},textarea:{label:'Text area',icon:'▤',text:'Enter a message...'},dropdown:{label:'Dropdown list',icon:'⌄',text:'Choose an option'},
+    checkbox:{label:'Checkbox',icon:'☑',text:'I agree'},radio:{label:'Radio buttons',icon:'◉',text:'Choose one'},number:{label:'Number input',icon:'#',text:'Enter a number'},
+    email:{label:'Email input',icon:'✉',text:'name@example.com'},date:{label:'Date picker',icon:'▦',text:'Choose a date'},range:{label:'Slider',icon:'◉',text:'Choose a value'},
+    form:{label:'Form',icon:'▱',text:'Contact form'},submit:{label:'Submit button',icon:'➤',text:'Submit'}
   };
   const defaults={dropdown:['Option 1','Option 2','Option 3'],radio:['Option 1','Option 2','Option 3']};
+  const childrenAllowed=new Set(['container','form','columns']);
   function notify(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
   function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-  function add(type){if(!definitions[type])return;const item={id:nextId++,type,text:definitions[type].text,href:'#',src:'https://placehold.co/640x300/ececff/655bd2?text=Your+image',alt:'Your image',color:'#202a3b',background:'',fontSize:type==='heading'?32:14,align:'left',options:[...(defaults[type]||[])],required:false,min:0,max:100,step:1};items.push(item);selected=item.id;render();notify(definitions[type].label+' added')}
-  function control(item){const t=esc(item.text),name='field-'+item.id,opts=item.options||[];
+  function descendants(parentId){return items.filter(x=>x.parentId===parentId)}
+  function add(type,parentId=null){if(!definitions[type])return;const item={id:nextId++,parentId,type,text:definitions[type].text,href:'#',src:'https://placehold.co/640x300/ececff/655bd2?text=Your+image',alt:'Your image',color:'#202a3b',background:'',fontSize:type==='heading'?32:14,align:'left',options:[...(defaults[type]||[])],required:false,min:0,max:100,step:1};items.push(item);selected=item.id;render();notify(definitions[type].label+' added')}
+  function control(item){
+    const t=esc(item.text),name='field-'+item.id,opts=item.options||[],kids=descendants(item.id).map(renderItem).join('');
     switch(item.type){
-      case'heading':return '<h1>'+t+'</h1>';case'text':return '<p>'+t+'</p>';case'button':return '<button type="button">'+t+'</button>';
-      case'link':return '<a href="'+esc(item.href)+'">'+t+'</a>';case'image':return '<img src="'+esc(item.src)+'" alt="'+esc(item.alt)+'">';
-      case'divider':return '<hr>';case'input':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="text" placeholder="'+t+'" '+(item.required?'required':'')+'>';
+      case'heading':return '<h1>'+t+'</h1>';
+      case'text':return '<p>'+t+'</p>';
+      case'button':return '<button type="button">'+t+'</button>';
+      case'link':return '<a href="'+esc(item.href)+'">'+t+'</a>';
+      case'image':return '<img src="'+esc(item.src)+'" alt="'+esc(item.alt)+'">';
+      case'divider':return '<hr>';
+      case'input':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="text" placeholder="'+t+'" '+(item.required?'required':'')+'>';
       case'textarea':return '<label class="field-label" for="'+name+'">'+t+'</label><textarea id="'+name+'" rows="3" placeholder="'+t+'" '+(item.required?'required':'')+'></textarea>';
       case'dropdown':return '<label class="field-label" for="'+name+'">'+t+'</label><select id="'+name+'" '+(item.required?'required':'')+'>'+opts.map((o,i)=>'<option value="'+esc(o)+'" '+(i===0?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
       case'checkbox':return '<label class="choice-label"><input type="checkbox" '+(item.required?'required':'')+'> '+t+'</label>';
@@ -27,22 +35,33 @@
       case'email':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="email" placeholder="'+t+'" '+(item.required?'required':'')+'>';
       case'date':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="date" '+(item.required?'required':'')+'>';
       case'range':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="range" min="'+item.min+'" max="'+item.max+'" step="'+item.step+'" value="50">';
-      case'form':return '<div class="form-placeholder">'+t+'<small>Place input components below this form area.</small></div>';
+      case'form':return '<form class="user-form" onsubmit="event.preventDefault();alert(\'Form submitted\')"><div class="form-title">'+t+'</div>'+kids+'</form>';
+      case'container':return '<div class="container-inner">'+(kids||'<div class="drop-hint">Drop components here or use “Add inside”</div>')+'</div>';
+      case'columns':return '<div class="columns-inner">'+(kids||'<div class="column-box">Add components inside these columns</div><div class="column-box">Use the properties panel</div>')+'</div>';
       case'submit':return '<button type="submit">'+t+'</button>';
       case'spacer':return '<div class="spacer-node"></div>';
-      case'columns':return '<div class="columns-inner"><div class="column-box">Column 1</div><div class="column-box">Column 2</div></div>';
-      default:return '<div class="container-inner" style="min-height:55px;padding:12px;border:1px dashed #d8dce6;border-radius:5px;color:#9aa2b1;font-size:12px">Container — add content here</div>';
+      default:return '';
     }
   }
-  function render(){canvas.innerHTML='';if(!items.length){canvas.innerHTML='<div class="canvas-empty"><div class="empty-symbol">✦</div><h2>Your page starts here</h2><p>Drag components from the left panel, or click one to add it.</p><button id="add-first-component" class="primary-small">＋ Add a heading</button></div>';$('#add-first-component').onclick=()=>add('heading')}
-    else items.forEach(item=>{const el=document.createElement('div');el.className='canvas-node'+(selected===item.id?' selected':'');el.dataset.id=item.id;el.style.textAlign=item.align;el.style.color=item.color;if(item.background)el.style.background=item.background;el.style.fontSize=item.fontSize+'px';el.innerHTML=control(item);el.addEventListener('click',e=>{e.stopPropagation();selected=item.id;render()});canvas.appendChild(el)});
-    $('#element-count').textContent=items.length+' component'+(items.length===1?'':'s');renderTree();renderInspector()
+  function renderItem(item){return '<div class="canvas-node'+(selected===item.id?' selected':'')+'" data-id="'+item.id+'" style="text-align:'+item.align+';color:'+item.color+';font-size:'+item.fontSize+'px;'+(item.background?'background:'+item.background+';':'')+'">'+control(item)+'</div>'}
+  function render(){
+    canvas.innerHTML='';
+    const roots=descendants(null);
+    if(!roots.length){canvas.innerHTML='<div class="canvas-empty"><div class="empty-symbol">✦</div><h2>Your page starts here</h2><p>Drag components from the left panel, or click one to add it.</p><button id="add-first-component" class="primary-small">＋ Add a heading</button></div>';$('#add-first-component').onclick=()=>add('heading')}
+    else canvas.innerHTML=roots.map(renderItem).join('');
+    canvas.querySelectorAll('.canvas-node').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selected=Number(el.dataset.id);render()}));
+    $('#element-count').textContent=items.length+' component'+(items.length===1?'':'s');renderTree();renderInspector();
   }
-  function renderTree(){tree.innerHTML=items.length?'':'<div class="tree-empty">Your page is empty.</div>';items.forEach(item=>{const row=document.createElement('div');row.className='tree-row'+(selected===item.id?' selected':'');row.innerHTML='<span>'+definitions[item.type].icon+'</span><span>'+definitions[item.type].label+'</span>';row.onclick=()=>{selected=item.id;render()};tree.appendChild(row)})}
+  function renderTree(){tree.innerHTML='';if(!items.length){tree.innerHTML='<div class="tree-empty">Your page is empty.</div>';return}
+    function addRows(parent,depth){descendants(parent).forEach(item=>{const row=document.createElement('div');row.className='tree-row'+(selected===item.id?' selected':'');row.style.paddingLeft=(6+depth*15)+'px';row.innerHTML='<span>'+definitions[item.type].icon+'</span><span>'+definitions[item.type].label+'</span>';row.onclick=()=>{selected=item.id;render()};tree.appendChild(row);addRows(item.id,depth+1)})}
+    addRows(null,0)
+  }
   function field(label,key,value,type='text'){return '<div class="field"><label>'+label+'</label><input data-key="'+key+'" type="'+type+'" value="'+esc(value)+'"></div>'}
-  function renderInspector(){const item=items.find(x=>x.id===selected);if(!item){inspector.innerHTML='<div class="inspector-empty"><div class="empty-select">⌖</div><b>Nothing selected</b><p>Select a component on the page to edit its content and appearance.</p></div>';return}
+  function renderInspector(){
+    const item=items.find(x=>x.id===selected);
+    if(!item){inspector.innerHTML='<div class="inspector-empty"><div class="empty-select">⌖</div><b>Nothing selected</b><p>Select a component on the page to edit its content and appearance.</p></div>';return}
     let html='<div class="field"><label>Component type</label><input value="'+definitions[item.type].label+'" disabled></div>';
-    if(!['divider','spacer','columns','container'].includes(item.type))html+=field('Label / text','text',item.text,'text');
+    if(!['divider','spacer','columns','container'].includes(item.type))html+=field('Label / text','text',item.text);
     if(item.type==='link')html+=field('Link URL','href',item.href);
     if(item.type==='image')html+=field('Image URL','src',item.src)+field('Alternative text','alt',item.alt);
     if(['dropdown','radio'].includes(item.type))html+='<div class="field"><label>Options (one per line)</label><textarea data-key="optionsText" rows="4">'+esc((item.options||[]).join('\n'))+'</textarea><small class="field-help">Each line becomes an option.</small></div>';
@@ -50,18 +69,23 @@
     if(['input','textarea','dropdown','checkbox','radio','number','email','date'].includes(item.type))html+='<label class="required-toggle"><input type="checkbox" data-key="required" '+(item.required?'checked':'')+'> Required field</label>';
     html+='<div class="field-row"><div class="field"><label>Text color</label><input type="color" data-key="color" value="'+item.color+'"></div><div class="field"><label>Background</label><input type="color" data-key="background" value="'+(item.background||'#ffffff')+'"></div></div>';
     html+='<div class="field-row">'+field('Font size (px)','fontSize',item.fontSize,'number')+'<div class="field"><label>Alignment</label><select data-key="align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></div></div>';
+    if(childrenAllowed.has(item.type)){html+='<div class="field"><label>Add a component inside</label><select id="child-type"><option value="">Choose component…</option>'+Object.entries(definitions).filter(([k])=>!['form','container','columns','spacer'].includes(k)).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('')+'</select></div><button class="small-action" id="add-child">＋ Add inside</button><p class="field-help">'+descendants(item.id).length+' child component(s)</p>'}
     html+='<div class="inspector-actions"><button class="small-action" id="duplicate-item">Duplicate</button><button class="small-action danger" id="delete-item">Delete</button></div>';
-    inspector.innerHTML=html;const align=inspector.querySelector('[data-key="align"]');if(align)align.value=item.align;
+    inspector.innerHTML=html;
+    const align=inspector.querySelector('[data-key="align"]');if(align)align.value=item.align;
     inspector.querySelectorAll('[data-key]').forEach(el=>{const update=()=>{const k=el.dataset.key;if(k==='optionsText')item.options=el.value.split('\n').map(x=>x.trim()).filter(Boolean);else if(k==='required')item.required=el.checked;else if(['fontSize','min','max','step'].includes(k))item[k]=Number(el.value)||0;else item[k]=el.value;renderCanvasOnly()};el.addEventListener('input',update);el.addEventListener('change',update)});
-    $('#delete-item').onclick=()=>{items=items.filter(x=>x.id!==item.id);selected=null;render()};$('#duplicate-item').onclick=()=>{const copy={...item,id:nextId++,options:[...(item.options||[])]};items.splice(items.indexOf(item)+1,0,copy);selected=copy.id;render()}
+    const addChild=$('#add-child');if(addChild)addChild.onclick=()=>{const type=$('#child-type').value;if(type)add(type,item.id);else notify('Choose a component first')};
+    $('#delete-item').onclick=()=>{const remove=new Set([item.id]);let changed=true;while(changed){changed=false;items.forEach(x=>{if(remove.has(x.parentId)&&!remove.has(x.id)){remove.add(x.id);changed=true}})}items=items.filter(x=>!remove.has(x.id));selected=null;render()};
+    $('#duplicate-item').onclick=()=>{const copy={...item,id:nextId++,parentId:item.parentId,options:[...(item.options||[])]};items.push(copy);selected=copy.id;render()}
   }
-  function renderCanvasOnly(){const item=items.find(x=>x.id===selected),el=canvas.querySelector('[data-id="'+selected+'"]');if(!item||!el)return;el.style.textAlign=item.align;el.style.color=item.color;el.style.background=item.background||'';el.style.fontSize=item.fontSize+'px';el.innerHTML=control(item)}
+  function renderCanvasOnly(){render()}
   document.querySelectorAll('.component-item').forEach(btn=>{btn.addEventListener('click',()=>add(btn.dataset.component));btn.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',btn.dataset.component))});
-  canvas.addEventListener('dragover',e=>e.preventDefault());canvas.addEventListener('drop',e=>{e.preventDefault();const type=e.dataTransfer.getData('text/plain');if(definitions[type])add(type)});
+  canvas.addEventListener('dragover',e=>e.preventDefault());
+  canvas.addEventListener('drop',e=>{e.preventDefault();const type=e.dataTransfer.getData('text/plain');if(!definitions[type])return;const target=e.target.closest('.canvas-node');const targetItem=target&&items.find(x=>x.id===Number(target.dataset.id));if(targetItem&&childrenAllowed.has(targetItem.type))add(type,targetItem.id);else add(type)});
   $('#component-search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.component-item').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'flex':'none')});
   $('#rename-project').onclick=()=>{const name=prompt('Project name:',projectName);if(name&&name.trim()){projectName=name.trim();$('#project-title').textContent=projectName}};
   document.querySelectorAll('.device-button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.device-button').forEach(x=>x.classList.remove('active'));b.classList.add('active');canvas.classList.remove('device-tablet','device-mobile');if(b.dataset.device!=='desktop')canvas.classList.add('device-'+b.dataset.device)});
-  function buildHtml(){const nodes=items.map(i=>'<section style="text-align:'+i.align+';color:'+i.color+';font-size:'+i.fontSize+'px;'+(i.background?'background:'+i.background+';':'')+'padding:9px;margin-bottom:8px">'+control(i)+'</section>').join('\n');return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:1000px;margin:40px auto;padding:0 22px;line-height:1.5}img{max-width:100%;height:auto}button{background:#635bdb;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}input,textarea,select{padding:9px;border:1px solid #ccc;border-radius:6px;max-width:100%;font:inherit}input[type=checkbox],input[type=radio],input[type=range]{width:auto}.field-label{display:block;margin:0 0 6px;font-size:.9em}.choice-label{display:flex;align-items:center;gap:7px;margin:7px 0}.choice-group{border:1px solid #ddd;border-radius:7px;padding:12px}.columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}.column-box,.form-placeholder{border:1px dashed #ddd;padding:15px}.form-placeholder small{display:block;color:#888}.spacer-node{height:40px}a{color:#5d56cf}@media(max-width:600px){body{margin:18px auto}.columns-inner{grid-template-columns:1fr}}</style></head><body>'+nodes+'</body></html>'}
+  function buildHtml(){const nodes=descendants(null).map(renderItem).join('\n');return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(projectName)+'</title><style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;max-width:1000px;margin:40px auto;padding:0 22px;line-height:1.5}img{max-width:100%;height:auto}button{background:#635bdb;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer}input,textarea,select{padding:9px;border:1px solid #ccc;border-radius:6px;max-width:100%;font:inherit}input[type=checkbox],input[type=radio],input[type=range]{width:auto;accent-color:#635bdb}.field-label{display:block;margin:0 0 6px;font-size:.9em}.choice-label{display:flex;align-items:center;gap:7px;margin:7px 0}.choice-group{border:1px solid #ddd;border-radius:7px;padding:12px}.columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}.column-box,.form-placeholder,.container-inner{border:1px dashed #ddd;padding:15px;border-radius:7px}.form-title{font-weight:bold;margin-bottom:12px}.drop-hint{color:#999;font-size:12px}.spacer-node{height:40px}.canvas-node{padding:9px;margin-bottom:8px;border:1px solid transparent;border-radius:4px}.canvas-node h1,.canvas-node p{margin:0}.canvas-node input:not([type=checkbox]):not([type=radio]):not([type=range]),.canvas-node textarea,.canvas-node select{display:block;width:100%;max-width:360px}.canvas-node .canvas-node{margin:6px 0}.canvas-node.selected{border-color:transparent}.canvas-node .columns-inner{display:grid;grid-template-columns:1fr 1fr;gap:12px}a{color:#5d56cf}@media(max-width:600px){body{margin:18px auto}.columns-inner{grid-template-columns:1fr}}</style></head><body>'+nodes+'</body></html>'}
   $('#preview-button').onclick=()=>{const w=window.open('','_blank');if(w){w.document.write(buildHtml());w.document.close()}else notify('Allow pop-ups to preview your page')};
   $('#export-button').onclick=async()=>{if(!window.JSZip){notify('ZIP library could not load. Check your internet connection.');return}try{const zip=new JSZip();zip.file('index.html',buildHtml());zip.file('README.txt','Website exported with Cli-Mate.\n\nOpen index.html in a browser or upload the files to any static web host.\n');const blob=await zip.generateAsync({type:'blob'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(projectName.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cli-mate-site')+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Your website ZIP is ready!')}catch(e){notify('Could not create ZIP: '+e.message)}};
   document.querySelectorAll('.mode-tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode-tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#designer-view').classList.toggle('hidden',b.dataset.mode!=='designer');$('#blocks-view').classList.toggle('hidden',b.dataset.mode!=='blocks')});
