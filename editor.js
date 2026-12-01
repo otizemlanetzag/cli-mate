@@ -16,14 +16,14 @@
   function notify(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
   function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
   function descendants(parentId){return items.filter(x=>x.parentId===parentId)}
-  function add(type,parentId=null){if(!definitions[type])return;const item={id:nextId++,parentId,type,text:definitions[type].text,href:'#',src:'https://placehold.co/640x300/ececff/655bd2?text=Your+image',alt:'Your image',color:'#202a3b',background:'',fontSize:type==='heading'?32:14,align:'left',options:[...(defaults[type]||[])],required:false,min:0,max:100,step:1};items.push(item);selected=item.id;render();notify(definitions[type].label+' added')}
+  function add(type,parentId=null){if(!definitions[type])return;const item={id:nextId++,parentId,type,text:definitions[type].text,href:'#',pageId:null,src:'https://placehold.co/640x300/ececff/655bd2?text=Your+image',alt:'Your image',color:'#202a3b',background:'',fontSize:type==='heading'?32:14,align:'left',options:[...(defaults[type]||[])],required:false,min:0,max:100,step:1};items.push(item);selected=item.id;render();notify(definitions[type].label+' added')}
   function control(item){
     const t=esc(item.text),name='field-'+item.id,opts=item.options||[],kids=descendants(item.id).map(renderItem).join('');
     switch(item.type){
       case'heading':return '<h1>'+t+'</h1>';
       case'text':return '<p>'+t+'</p>';
       case'button':return '<button type="button">'+t+'</button>';
-      case'link':return '<a href="'+esc(item.href)+'">'+t+'</a>';
+      case'link':{const target=pages.find(p=>p.id===Number(item.pageId));return '<a href="'+esc(target?target.file:item.href)+'">'+t+'</a>'}
       case'image':return '<img src="'+esc(item.src)+'" alt="'+esc(item.alt)+'">';
       case'divider':return '<hr>';
       case'input':return '<label class="field-label" for="'+name+'">'+t+'</label><input id="'+name+'" type="text" placeholder="'+t+'" '+(item.required?'required':'')+'>';
@@ -62,7 +62,7 @@
     if(!item){inspector.innerHTML='<div class="inspector-empty"><div class="empty-select">⌖</div><b>Nothing selected</b><p>Select a component on the page to edit its content and appearance.</p></div>';return}
     let html='<div class="field"><label>Component type</label><input value="'+definitions[item.type].label+'" disabled></div>';
     if(!['divider','spacer','columns','container'].includes(item.type))html+=field('Label / text','text',item.text);
-    if(item.type==='link')html+=field('Link URL','href',item.href);
+    if(item.type==='link')html+='<div class="field"><label>Link destination</label><select data-key="pageId"><option value="">External URL / custom link</option>'+pages.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></div>'+field('Custom URL','href',item.href);
     if(item.type==='image')html+=field('Image URL','src',item.src)+field('Alternative text','alt',item.alt);
     if(['dropdown','radio'].includes(item.type))html+='<div class="field"><label>Options (one per line)</label><textarea data-key="optionsText" rows="4">'+esc((item.options||[]).join('\n'))+'</textarea><small class="field-help">Each line becomes an option.</small></div>';
     if(['number','range'].includes(item.type))html+='<div class="field-row">'+field('Minimum','min',item.min,'number')+field('Maximum','max',item.max,'number')+'</div>'+field('Step','step',item.step,'number');
@@ -72,7 +72,7 @@
     if(childrenAllowed.has(item.type)){html+='<div class="field"><label>Add a component inside</label><select id="child-type"><option value="">Choose component…</option>'+Object.entries(definitions).filter(([k])=>!['form','container','columns','spacer'].includes(k)).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join('')+'</select></div><button class="small-action" id="add-child">＋ Add inside</button><p class="field-help">'+descendants(item.id).length+' child component(s)</p>'}
     html+='<div class="inspector-actions"><button class="small-action" id="duplicate-item">Duplicate</button><button class="small-action danger" id="delete-item">Delete</button></div>';
     inspector.innerHTML=html;
-    const align=inspector.querySelector('[data-key="align"]');if(align)align.value=item.align;
+    const align=inspector.querySelector('[data-key="align"]');if(align)align.value=item.align;const pageLink=inspector.querySelector('[data-key="pageId"]');if(pageLink)pageLink.value=item.pageId||'';
     inspector.querySelectorAll('[data-key]').forEach(el=>{const update=()=>{const k=el.dataset.key;if(k==='optionsText')item.options=el.value.split('\n').map(x=>x.trim()).filter(Boolean);else if(k==='required')item.required=el.checked;else if(['fontSize','min','max','step'].includes(k))item[k]=Number(el.value)||0;else item[k]=el.value;renderCanvasOnly()};el.addEventListener('input',update);el.addEventListener('change',update)});
     const addChild=$('#add-child');if(addChild)addChild.onclick=()=>{const type=$('#child-type').value;if(type)add(type,item.id);else notify('Choose a component first')};
     $('#delete-item').onclick=()=>{const remove=new Set([item.id]);let changed=true;while(changed){changed=false;items.forEach(x=>{if(remove.has(x.parentId)&&!remove.has(x.id)){remove.add(x.id);changed=true}})}items=items.filter(x=>!remove.has(x.id));selected=null;render()};
