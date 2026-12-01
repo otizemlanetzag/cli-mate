@@ -50,7 +50,7 @@
     if(!roots.length){canvas.innerHTML='<div class="canvas-empty"><div class="empty-symbol">✦</div><h2>Your page starts here</h2><p>Drag components from the left panel, or click one to add it.</p><button id="add-first-component" class="primary-small">＋ Add a heading</button></div>';$('#add-first-component').onclick=()=>add('heading')}
     else canvas.innerHTML=roots.map(renderItem).join('');
     canvas.querySelectorAll('.canvas-node').forEach(el=>el.addEventListener('click',e=>{e.stopPropagation();selected=Number(el.dataset.id);render()}));
-    $('#element-count').textContent=items.length+' component'+(items.length===1?'':'s');renderTree();renderInspector();
+    $('#element-count').textContent=items.length+' component'+(items.length===1?'':'s');renderTree();renderInspector();fillLogicTargets();
   }
   function renderTree(){tree.innerHTML='';if(!items.length){tree.innerHTML='<div class="tree-empty">Your page is empty.</div>';return}
     function addRows(parent,depth){descendants(parent).forEach(item=>{const row=document.createElement('div');row.className='tree-row'+(selected===item.id?' selected':'');row.style.paddingLeft=(6+depth*15)+'px';row.innerHTML='<span>'+definitions[item.type].icon+'</span><span>'+definitions[item.type].label+'</span>';row.onclick=()=>{selected=item.id;render()};tree.appendChild(row);addRows(item.id,depth+1)})}
