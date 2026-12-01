@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172033">
+  <title>Cli-Mate — Visual Website Builder</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="editor.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Cli-Mate home"><span class="brand-mark">C</span><span>cli-mate</span></a>
+    <div class="project-name"><span class="status-dot"></span><span id="project-title">Untitled project</span><button id="rename-project" class="icon-button" title="Rename project">✎</button></div>
+    <div class="top-actions">
+      <button class="top-button" id="preview-button">↗ Preview</button>
+      <button class="export-button" id="export-button">↓ Export ZIP</button>
+    </div>
+  </header>
+
+  <nav class="modebar" aria-label="Editor modes">
+    <button class="mode-tab active" data-mode="designer">▦ Designer</button>
+    <button class="mode-tab" data-mode="blocks">▧ Blocks</button>
+    <div class="mode-hint">Build visually. Export a static website.</div>
+  </nav>
+
+  <main class="workspace" id="designer-view">
+    <aside class="panel palette-panel">
+      <div class="panel-heading"><div><span class="eyebrow">BUILD</span><h2>Components</h2></div><button class="subtle-button" id="collapse-palette" title="Collapse">−</button></div>
+      <label class="search-wrap"><span>⌕</span><input id="component-search" placeholder="Find a component..." autocomplete="off"></label>
+      <div class="palette-group">
+        <div class="group-title">LAYOUT</div>
+        <button class="component-item" draggable="true" data-component="container"><span class="component-icon layout-icon">▤</span><span><b>Container</b><small>Content section</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="columns"><span class="component-icon layout-icon">▥</span><span><b>Columns</b><small>Side-by-side layout</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="spacer"><span class="component-icon layout-icon">↕</span><span><b>Spacer</b><small>Empty space</small></span><span class="add-mark">+</span></button>
+      </div>
+      <div class="palette-group">
+        <div class="group-title">BASIC</div>
+        <button class="component-item" draggable="true" data-component="heading"><span class="component-icon text-icon">T</span><span><b>Heading</b><small>Page title or heading</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="text"><span class="component-icon text-icon">¶</span><span><b>Text</b><small>Paragraph</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="button"><span class="component-icon action-icon">▱</span><span><b>Button</b><small>Clickable action</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="link"><span class="component-icon action-icon">↗</span><span><b>Link</b><small>Navigation link</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="image"><span class="component-icon media-icon">▧</span><span><b>Image</b><small>Image from a URL</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="divider"><span class="component-icon layout-icon">―</span><span><b>Divider</b><small>Horizontal line</small></span><span class="add-mark">+</span></button>
+      </div>
+      <div class="palette-group">
+        <div class="group-title">INPUTS</div>
+        <button class="component-item" draggable="true" data-component="input"><span class="component-icon input-icon">▭</span><span><b>Text input</b><small>Single-line field</small></span><span class="add-mark">+</span></button>
+        <button class="component-item" draggable="true" data-component="textarea"><span class="component-icon input-icon">▤</span><span><b>Text area</b><small>Multi-line field</small></span><span class="add-mark">+</span></button>
+      </div>
+      <div class="palette-footer">Drag a component into the page<br>or click it to add.</div>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-toolbar">
+        <div class="stage-label"><span class="live-dot"></span> VIEWER <span class="stage-subtitle">／ Home page</span></div>
+        <div class="device-switch">
+          <button class="device-button active" data-device="desktop" title="Desktop">▰</button>
+          <button class="device-button" data-device="tablet" title="Tablet">▣</button>
+          <button class="device-button" data-device="mobile" title="Mobile">▯</button>
+        </div>
+        <button class="zoom-button" id="zoom-button">100%⌄</button>
+      </div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <div class="site-canvas" id="site-canvas" aria-label="Website canvas">
+          <div class="canvas-empty" id="canvas-empty"><div class="empty-symbol">✦</div><h2>Your page starts here</h2><p>Drag components from the left panel, or click one to add it.</p><button id="add-first-component" class="primary-small">＋ Add a heading</button></div>
+        </div>
+      </div>
+      <div class="stage-footer"><span><span class="live-dot"></span> All changes saved in this session</span><span id="element-count">0 components</span></div>
+    </section>
+
+    <aside class="panel inspector-panel">
+      <div class="panel-heading"><div><span class="eyebrow">CUSTOMIZE</span><h2>Properties</h2></div><span class="inspector-symbol">☷</span></div>
+      <div id="inspector-content" class="inspector-content"><div class="inspector-empty"><div class="empty-select">⌖</div><b>Nothing selected</b><p>Select a component on the page to edit its content and appearance.</p></div></div>
+      <div class="tree-section">
+        <div class="tree-heading"><span class="eyebrow">STRUCTURE</span><b>Components tree</b></div>
+        <div id="component-tree" class="component-tree"><div class="tree-empty">Your page is empty.</div></div>
+      </div>
+    </aside>
+  </main>
+
+  <main class="blocks-view hidden" id="blocks-view">
+    <div class="blocks-intro"><span class="eyebrow">LOGIC EDITOR</span><h1>Make your page interactive.</h1><p>Connect simple events and actions. Your exported website will include the interactions you define here.</p></div>
+    <div class="blocks-board">
+      <div class="block-category"><b>EVENTS</b><div class="block-chip event-chip">When a button is clicked</div><div class="block-chip event-chip">When page loads</div></div>
+      <div class="block-category"><b>ACTIONS</b><div class="block-chip action-chip">Show an alert</div><div class="block-chip action-chip">Open a website</div><div class="block-chip action-chip">Change text</div></div>
+      <div class="blocks-workspace"><div class="blocks-placeholder">Logic blocks are coming soon.<br><small>You can already build and export static pages in Designer.</small></div></div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="unused-file-input" hidden>
+</body>
+</html>
