@@ -49,3 +49,5 @@
 .page-manager button{width:27px;height:27px;border:1px solid #e6e8ef;border-radius:6px;background:#fff;color:#69758a;cursor:pointer;font-size:14px}
 .page-manager button:hover{background:#f1f0ff;color:#5d56d2}
 .page-manager button:disabled{opacity:.35;cursor:not-allowed}
+
+.page-manager button#shared-layout{width:auto;padding:0 8px;font-size:15px}
