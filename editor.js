@@ -149,7 +149,80 @@
       }
       function resolve(raw){
         const s=String(raw??'').trim();
+        const elementRef=s.match(/^\\{(?:text\\s+from|טקסט\\s+מ)\\s*#?(\\d+)\\}$/i);
+        if(elementRef)return valueOf(elementRef[1]);
+        if(s.startsWith('{const name=s.slice(1);if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);return vars[name]}
+        if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))){const body=s.slice(1,-1);return body.replace(/\\\\([\\\\'"nrt])/g,(_,c)=>({'n':'\\n','r':'\\r','t':'\\t'}[c]||c))}
+        if(/^#-?\\d+(?:\\.\\d+)?$/.test(s))return Number(s.slice(1));
+        if(s.startsWith('(')&&s.endsWith(')'))return arithmetic(s.slice(1,-1));
+        return raw
+      }
+      function valueOf(id){const el=document.querySelector('[data-cm-id="'+id+'"]');if(!el)return '';const input=el.querySelector('input,textarea,select')||el;return input.value!==undefined?input.value:el.textContent.trim()}
+      function run(r){
+        try{
+          if(r.condition){const actual=valueOf(r.condition.target),expected=resolve(r.condition.value),ok=r.condition.op==='equals'?actual==expected:r.condition.op==='not-equals'?actual!=expected:String(actual).includes(String(expected));if(!ok)return}
+          if(r.action==='variable'){const name=String(r.variableName||'').trim();if(!/^[A-Za-z_\\u0590-\\u05FF][\\w\\u0590-\\u05FF]*$/.test(name))throw new Error('Invalid variable name');vars[name]=resolve(r.value);return}
+          const value=resolve(r.value),el=document.querySelector('[data-cm-id="'+r.target+'"]');
+          switch(r.action){case'alert':alert(value);break;case'text':if(el)el.textContent=value;break;case'show':if(el)el.style.display='';break;case'hide':if(el)el.style.display='none';break;case'background':if(el)el.style.backgroundColor=value;break;case'open':window.open(String(value),'_blank','noopener');break}
+        }catch(error){console.error('Cli-Mate logic error:',error);alert('Cli-Mate: '+error.message)}
+      }
+      rules.forEach(r=>{if(r.event==='load'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>run(r),{once:true});else run(r);return}const el=document.querySelector('[data-cm-id="'+r.eventTarget+'"]');if(el)el.addEventListener(r.event==='click'?'click':'change',()=>run(r))});
+    })();<\\/script>`;
+  }
+  $('#add-first-component').onclick=()=>add('heading');renderPageManager();fillLogicTargets();renderRules();render();
+})();+(rule.variableName||'')+' = '+rule.value};
+    return {ev,act:acts[rule.action]||rule.action};
+  }
+  function renderRules(){
+    const host=$('#logic-rules');$('#logic-count').textContent=logicRules.length+' rule'+(logicRules.length===1?'':'s');
+    if(!logicRules.length){host.innerHTML='<div class="program-empty">Your program is empty.<br><small>Add your first event and action on the left.</small></div>';return}
+    host.innerHTML=logicRules.map(rule=>{const d=ruleDescription(rule);return '<article class="logic-rule"><div class="logic-block-event"><span>⚡ EVENT</span><b>'+esc(d.ev)+'</b></div><div class="logic-block-action"><span>▶ ACTION</span><b>'+esc(d.act)+'</b></div>'+(rule.condition?'<div class="logic-block-condition"><span>IF</span> Component #'+rule.condition.target+' '+esc(rule.condition.op)+' “'+esc(rule.condition.value)+'”</div>':'')+'<button class="logic-delete" data-rule="'+rule.id+'" title="Delete rule">×</button></article>'}).join('');
+    host.querySelectorAll('[data-rule]').forEach(btn=>btn.onclick=()=>{logicRules=logicRules.filter(x=>x.id!==Number(btn.dataset.rule));renderRules()});
+  }
+  eventSelect.addEventListener('change',fillLogicTargets);actionSelect.addEventListener('change',fillLogicTargets);
+  $('#logic-condition-enabled').addEventListener('change',e=>$('#logic-condition-fields').classList.toggle('hidden',!e.target.checked));
+  $('#add-logic-rule').onclick=()=>{
+    if(eventSelect.value!=='load'&&!$('#logic-event-target').value){notify('Add a component in Designer first');return}
+    if(!['alert','open','variable'].includes(actionSelect.value)&&!$('#logic-action-target').value){notify('Choose an action target');return}
+    const variableName=$('#logic-variable-name').value.trim();if(actionSelect.value==='variable'&&!/^[A-Za-z_\u0590-\u05FF][\w\u0590-\u05FF]*$/.test(variableName)){notify('Enter a valid variable name');$('#logic-variable-name').focus();return}const rule={id:nextRuleId++,event:eventSelect.value,eventTarget:$('#logic-event-target').value,target:$('#logic-action-target').value,action:actionSelect.value,variableName,value:$('#logic-value').value};
+    if($('#logic-condition-enabled').checked)rule.condition={target:$('#logic-condition-target').value,op:$('#logic-condition-op').value,value:$('#logic-condition-value').value};
+    logicRules.push(rule);renderRules();notify('Block rule added');
+  };
+  function buildLogicScript(){
+    const safe=JSON.stringify(logicRules);
+    return `<script>(function(){
+      const rules=${safe},vars=Object.create(null);
+      function arithmetic(source){
+        const tokens=source.match(/\\d+(?:\\.\\d+)?|[()+\\-*/%]/g)||[];
+        if(tokens.join('')!==source.replace(/\\s+/g,''))throw new Error('Invalid arithmetic expression');
+        let i=0;
+        function factor(){const t=tokens[i++];if(t==='+')return factor();if(t==='-')return -factor();if(t==='('){const v=expr();if(tokens[i++]!==')')throw new Error('Missing )');return v}if(t===undefined||!/^\\d+(?:\\.\\d+)?$/.test(t))throw new Error('Expected a number');return Number(t)}
+        function term(){let v=factor();while(['*','/','%'].includes(tokens[i])){const op=tokens[i++],n=factor();if((op==='/'||op==='%')&&n===0)throw new Error('Division by zero');v=op==='*'?v*n:op==='/'?v/n:v%n}return v}
+        function expr(){let v=term();while(tokens[i]==='+'||tokens[i]==='-'){const op=tokens[i++],n=term();v=op==='+'?v+n:v-n}return v}
+        const result=expr();if(i!==tokens.length||!Number.isFinite(result))throw new Error('Invalid arithmetic expression');return result
+      }
+      function resolve(raw){
+        const s=String(raw??'').trim();
         if(s.startsWith('$')){const name=s.slice(1);if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);return vars[name]}
+        if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))){const body=s.slice(1,-1);return body.replace(/\\\\([\\\\'"nrt])/g,(_,c)=>({'n':'\\n','r':'\\r','t':'\\t'}[c]||c))}
+        if(/^#-?\\d+(?:\\.\\d+)?$/.test(s))return Number(s.slice(1));
+        if(s.startsWith('(')&&s.endsWith(')'))return arithmetic(s.slice(1,-1));
+        return raw
+      }
+      function valueOf(id){const el=document.querySelector('[data-cm-id="'+id+'"]');if(!el)return '';const input=el.querySelector('input,textarea,select')||el;return input.value!==undefined?input.value:el.textContent.trim()}
+      function run(r){
+        try{
+          if(r.condition){const actual=valueOf(r.condition.target),expected=resolve(r.condition.value),ok=r.condition.op==='equals'?actual==expected:r.condition.op==='not-equals'?actual!=expected:String(actual).includes(String(expected));if(!ok)return}
+          if(r.action==='variable'){const m=String(r.value).match(/^\\$?([A-Za-z_\\u0590-\\u05FF][\\w\\u0590-\\u05FF]*)\\s*=\\s*(.+)$/);if(!m)throw new Error('Use $name=expression to assign a variable');vars[m[1]]=resolve(m[2]);return}
+          const value=resolve(r.value),el=document.querySelector('[data-cm-id="'+r.target+'"]');
+          switch(r.action){case'alert':alert(value);break;case'text':if(el)el.textContent=value;break;case'show':if(el)el.style.display='';break;case'hide':if(el)el.style.display='none';break;case'background':if(el)el.style.backgroundColor=value;break;case'open':window.open(String(value),'_blank','noopener');break}
+        }catch(error){console.error('Cli-Mate logic error:',error);alert('Cli-Mate: '+error.message)}
+      }
+      rules.forEach(r=>{if(r.event==='load'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>run(r),{once:true});else run(r);return}const el=document.querySelector('[data-cm-id="'+r.eventTarget+'"]');if(el)el.addEventListener(r.event==='click'?'click':'change',()=>run(r))});
+    })();<\\/script>`;
+  }
+  $('#add-first-component').onclick=()=>add('heading');renderPageManager();fillLogicTargets();renderRules();render();
+})();)){const name=s.slice(1);if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);return vars[name]}
         if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))){const body=s.slice(1,-1);return body.replace(/\\\\([\\\\'"nrt])/g,(_,c)=>({'n':'\\n','r':'\\r','t':'\\t'}[c]||c))}
         if(/^#-?\\d+(?:\\.\\d+)?$/.test(s))return Number(s.slice(1));
         if(s.startsWith('(')&&s.endsWith(')'))return arithmetic(s.slice(1,-1));
