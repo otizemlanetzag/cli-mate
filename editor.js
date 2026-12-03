@@ -116,7 +116,15 @@
   }
   function ruleDescription(rule){
     const ev=rule.event==='load'?'When the page loads':(rule.event==='click'?'When component #'+rule.eventTarget+' is clicked':'When component #'+rule.eventTarget+' changes');
-    const acts={alert:'Show alert: '+rule.value,text:'Set component #'+rule.target+' text to “'+rule.value+'”',show:'Show component #'+rule.target,hide:'Hide component #'+rule.target,background:'Set component #'+rule.target+' background to '+rule.value,open:'Open '+rule.value,variable:'Set variable };
+    const acts={
+      alert:'Show alert: '+rule.value,
+      text:'Set component #'+rule.target+' text to '+rule.value,
+      show:'Show component #'+rule.target,
+      hide:'Hide component #'+rule.target,
+      background:'Set component #'+rule.target+' background to '+rule.value,
+      open:'Open '+rule.value,
+      variable:'Set variable '+rule.variableName+' to '+rule.value
+    };
     return {ev,act:acts[rule.action]||rule.action};
   }
   function renderRules(){
@@ -151,11 +159,15 @@
         const s=String(raw??'').trim();
         const elementRef=s.match(/^\\{(?:text\\s+from|טקסט\\s+מ)\\s*#?(\\d+)\\}$/i);
         if(elementRef)return valueOf(elementRef[1]);
-        if(s.startsWith('{const name=s.slice(1);if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);return vars[name]}
-        if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'"))){const body=s.slice(1,-1);return body.replace(/\\\\([\\\\'"nrt])/g,(_,c)=>({'n':'\\n','r':'\\r','t':'\\t'}[c]||c))}
+        if(s.startsWith('$')){
+          const name=s.slice(1);
+          if(!Object.prototype.hasOwnProperty.call(vars,name))throw new Error('Unknown variable: '+name);
+          return vars[name];
+        }
+        if(s.length>=2&&((s[0]==='"'&&s[s.length-1]==='"')||(s[0]==="'"&&s[s.length-1]==="'")))return s.slice(1,-1);
         if(/^#-?\\d+(?:\\.\\d+)?$/.test(s))return Number(s.slice(1));
         if(s.startsWith('(')&&s.endsWith(')'))return arithmetic(s.slice(1,-1));
-        return raw
+        return raw;
       }
       function valueOf(id){const el=document.querySelector('[data-cm-id="'+id+'"]');if(!el)return '';const input=el.querySelector('input,textarea,select')||el;return input.value!==undefined?input.value:el.textContent.trim()}
       function run(r){
